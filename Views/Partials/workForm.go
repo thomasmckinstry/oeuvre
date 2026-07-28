@@ -63,6 +63,8 @@ func (m *WorkFormModel) ClearComponents() {
 			form.Clear()
 		case *components.TagInputModel:
 			form.Clear()
+		case *components.ArrowModel:
+			form.OptionsCursor = 0
 		}
 	}
 }
