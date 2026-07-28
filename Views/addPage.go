@@ -109,12 +109,13 @@ func (m *AddModel) View() tea.View {
 
 	s = addStyle.Render(formView.Content)
 
+	offset := m.width / 2
 	if c != nil {
 		c.Y += 1
-		c.X += (m.width / 2) - (lipgloss.Width(s) / 2) + 2
+		c.X += offset - lipgloss.Width(s)/2 + 1
 	}
 
-	s = lipgloss.PlaceHorizontal(m.width, lipgloss.Center, s)
+	s = lipgloss.PlaceHorizontal(offset+lipgloss.Width(s)/2, lipgloss.Right, s)
 	s = lipgloss.PlaceVertical(m.height, lipgloss.Center, s)
 
 	v := tea.NewView(s)
