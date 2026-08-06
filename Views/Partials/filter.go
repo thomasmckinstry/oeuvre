@@ -200,7 +200,7 @@ func (m *FilterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			cmds = tea.Batch(cmds, cmd)
 			fallthrough
 		default:
-			if m.cursor < len(m.forms) {
+			if m.cursor < len(m.forms)-1 {
 				_, cmd = m.forms[m.cursor].Update(msg)
 			}
 		}

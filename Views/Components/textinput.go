@@ -86,12 +86,14 @@ func (m *TextInputModel) View() tea.View {
 	var s string
 	var c = m.Textinput.Cursor()
 	s = lipgloss.PlaceHorizontal(m.width, lipgloss.Center, m.title)
+
 	if m.Textinput.Focused() {
 		c.Y += lipgloss.Height(s)
-		//c.X += 1 // Aligns it correctly with the text
 	}
 
-	s = lipgloss.JoinVertical(lipgloss.Left, s, m.Textinput.View())
+	clipped := lipgloss.NewStyle().MaxWidth(m.width + 1).Render(m.Textinput.View())
+	s = lipgloss.JoinVertical(lipgloss.Left, s, clipped)
+
 	v := tea.NewView(s)
 	v.Cursor = c
 	return v
