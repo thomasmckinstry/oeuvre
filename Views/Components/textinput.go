@@ -46,7 +46,7 @@ func InitialTextInput(width int, title string, placeholder string, suggestions [
 	input.SetVirtualCursor(false) // Keeps the placeholders styling consistent
 	input.Blur()
 	input.CharLimit = 64
-	input.SetWidth(width)
+	input.SetWidth(width - 1)
 
 	return TextInputModel{
 		Textinput: input,

@@ -113,7 +113,7 @@ func InitialFilter(height int) FilterModel {
 	CheckError("Failed to close title query: ", err)
 
 	titleInput := components.InitialTextInput(width, "Title", "{ title }", titleSuggestions)
-	tagsInput := components.InitialInput(5, "{ tag }", "Tag", width, false, tagSuggestions)
+	tagsInput := components.InitialInput(5, "{ tag }", "Tag", width-1, false, tagSuggestions)
 	mediums := utils.Config.MediaOptions // TODO: Query the db for this.
 	mediumInput := components.InitialCheckbox(mediums, "Medium", width)
 	statuses := utils.Config.StatusOptions // TODO: Query the db for this.

@@ -191,13 +191,13 @@ func (m *TagInputModel) View() tea.View {
 		c.Y += lipgloss.Height(s)
 	}
 
-	clipped := lipgloss.NewStyle().MaxWidth(m.width + 1).Render(m.textInput.View())
+	clipped := lipgloss.NewStyle().MaxWidth(m.width + 2).Render(m.textInput.View())
 	s = lipgloss.JoinVertical(lipgloss.Left, s, clipped)
 
 	isFocused := m.selected && !m.textInput.Focused()
 
 	if len(m.Tags) == 0 {
-		s = lipgloss.JoinVertical(lipgloss.Left, s, RenderFocused(tagsStyle, lipgloss.PlaceHorizontal(m.width+2, lipgloss.Center, ""), isFocused))
+		s = lipgloss.JoinVertical(lipgloss.Left, s, RenderFocused(tagsStyle, lipgloss.PlaceHorizontal(m.width+3, lipgloss.Center, ""), isFocused))
 	}
 
 	for index, tag := range m.Tags[m.tagStart:m.tagEnd] {
