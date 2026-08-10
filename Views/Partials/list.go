@@ -167,7 +167,7 @@ func (m *ListModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		filter := [][]string(msg)
 		for _, row := range m.rows {
 			include := true
-			if row[Title] != filter[Title][0] && filter[Title][0] != "" {
+			if !(strings.Contains(row[Title], filter[Title][0]) || strings.Contains(filter[Title][0], row[Title])) && filter[Title][0] != "" {
 				continue
 			} else if len(filter[Status]) > 0 && row[Status] != filter[Status][0] {
 				continue
