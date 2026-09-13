@@ -169,7 +169,9 @@ func (m *FilterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			_, cmd = m.forms[m.cursor].Update(msg)
 			m.focused = true
 		case key.Matches(msg, filterDefaultMap.Unfocus):
-			_, cmd = m.forms[m.cursor].Update(msg)
+			if m.cursor != len(m.forms) {
+				_, cmd = m.forms[m.cursor].Update(msg)
+			}
 			m.focused = false
 		case key.Matches(msg, filterDefaultMap.Down):
 			if m.cursor > len(m.forms)-1 {
