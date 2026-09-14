@@ -1,25 +1,8 @@
 package utils
 
 import (
-	"charm.land/bubbletea/v2"
-	"database/sql"
 	"strings"
 )
-
-type NavMsg bool
-
-type DeleteWorkMsg int
-
-type NewWorkMsg []string
-
-type ViewMsg int
-
-type ConfirmationMsg struct {
-	Function func() tea.Cmd
-	Msg      string
-}
-
-type WorkDetails []string
 
 const (
 	HomePage int = iota
@@ -57,36 +40,18 @@ var mediumName = map[int]string{}
 
 var mediumInt = map[string]int{}
 
-func SetupStatuses(db *sql.DB) {
-	row, err := db.Query(`SELECT id, status_name FROM status_table;`)
-	CheckError("Failed to query status_table: ", err)
-	for row.Next() {
-		var (
-			name string
-			id   int
-		)
-
-		err = row.Scan(&id, &name)
-		CheckError("Failed to scan row from status_table: ", err)
-		statusName[id-1] = name
-		statusInt[name] = id - 1
+func SetupStatuses(statuses []string) {
+	for id, name := range statuses {
+		statusName[id] = name
+		statusInt[name] = id
 	}
 	DebugLog("Statuses: ", statusName)
 }
 
-func SetupMediums(db *sql.DB) {
-	row, err := db.Query(`SELECT id, type_name FROM media_type_table;`)
-	CheckError("Failed to query media_type_table: ", err)
-	for row.Next() {
-		var (
-			name string
-			id   int
-		)
-
-		err = row.Scan(&id, &name)
-		CheckError("Failed to scan row from media_type_table: ", err)
-		mediumName[id] = name
-		mediumInt[name] = id
+func SetupMediums(mediums []string) {
+	for id, name := range mediums {
+		mediumName[id+1] = name
+		mediumInt[name] = id + 1
 	}
 	DebugLog("Mediums: ", mediumName)
 }

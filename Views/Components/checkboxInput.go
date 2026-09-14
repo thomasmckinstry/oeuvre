@@ -6,7 +6,8 @@ import (
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/thomasmckinstry/ouevre/utils"
+	"github.com/thomasmckinstry/ouevre/models"
+	. "github.com/thomasmckinstry/ouevre/utils"
 )
 
 type CheckboxModel struct {
@@ -80,24 +81,24 @@ func (m *CheckboxModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		switch {
 		case key.Matches(msg, defaultCheckboxMap.Unfocus): // Unfocus the component
 			m.selected = false
-			cmd = func() tea.Msg { return utils.NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 		case key.Matches(msg, defaultCheckboxMap.Confirm): // Add a tag from the current text input and empty the text input OR focus the component
 			if !m.selected {
 				m.selected = true
 			} else {
 				m.EntryVals[m.cursor] = !m.EntryVals[m.cursor]
 			}
-			cmd = func() tea.Msg { return utils.NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 		case key.Matches(msg, defaultCheckboxMap.Down): // Nav between tags
 			if m.cursor < len(m.Entries)-1 && m.selected {
 				m.cursor++
 			}
-			cmd = func() tea.Msg { return utils.NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 		case key.Matches(msg, defaultCheckboxMap.Up):
 			if m.cursor > 0 && m.selected {
 				m.cursor--
 			}
-			cmd = func() tea.Msg { return utils.NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 
 		}
 	}
@@ -117,7 +118,7 @@ func (m *CheckboxModel) View() tea.View {
 		entry = lipgloss.JoinHorizontal(lipgloss.Center, fmt.Sprintf(" [%s] ", check), entry)
 		isFocused := i == m.cursor && m.selected
 		if isFocused {
-			entry = lipgloss.NewStyle().Foreground(utils.Focused).Render(entry)
+			entry = lipgloss.NewStyle().Foreground(Focused).Render(entry)
 		}
 		s = lipgloss.JoinVertical(lipgloss.Center, s, entry)
 	}

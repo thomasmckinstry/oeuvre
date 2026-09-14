@@ -6,6 +6,7 @@ import (
 	"charm.land/lipgloss/v2"
 	components "github.com/thomasmckinstry/ouevre/Views/Components"
 	partials "github.com/thomasmckinstry/ouevre/Views/Partials"
+	"github.com/thomasmckinstry/ouevre/models"
 	. "github.com/thomasmckinstry/ouevre/utils"
 
 	"log"
@@ -109,9 +110,9 @@ func (m *HomeModel) Update(msg tea.Msg) (*HomeModel, tea.Cmd) {
 	var cmds tea.Cmd
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
-	case DeleteWorkMsg:
+	case models.DeleteWorkMsg:
 		_, cmd = m.listModel.Update(msg)
-	case NewWorkMsg:
+	case models.NewWorkMsg:
 		_, cmd = m.listModel.Update(msg)
 	case tea.WindowSizeMsg:
 		_, cmd = m.listModel.Update(msg)
@@ -123,7 +124,7 @@ func (m *HomeModel) Update(msg tea.Msg) (*HomeModel, tea.Cmd) {
 		case key.Matches(msg, defaultHomeKeyMap.TopLevelUp):
 			if m.mainCursor == sidebar && m.sidebarCursor > addBtn {
 				_, cmd = m.sidebarViews[m.sidebarCursor].Update(msg)
-				nav, ok := cmd().(NavMsg)
+				nav, ok := cmd().(models.NavMsg)
 				if ok && nav == true {
 					m.sidebarCursor--
 					_, cmd = m.sidebarViews[m.sidebarCursor].Update(msg)
@@ -133,7 +134,7 @@ func (m *HomeModel) Update(msg tea.Msg) (*HomeModel, tea.Cmd) {
 		case key.Matches(msg, defaultHomeKeyMap.TopLevelDown):
 			if m.mainCursor == sidebar && m.sidebarCursor < numSidebarForms-1 {
 				_, cmd = m.sidebarViews[m.sidebarCursor].Update(msg)
-				nav, ok := cmd().(NavMsg)
+				nav, ok := cmd().(models.NavMsg)
 				if ok && nav == true {
 					m.sidebarCursor++
 					_, cmd = m.sidebarViews[m.sidebarCursor].Update(msg)
@@ -169,12 +170,12 @@ func (m *HomeModel) Update(msg tea.Msg) (*HomeModel, tea.Cmd) {
 				if len(os.Getenv("DEBUG")) > 0 {
 					log.Println("homePage sending AddMsg")
 				}
-				cmds = tea.Batch(cmds, func() tea.Msg { return (ViewMsg(1)) })
+				cmds = tea.Batch(cmds, func() tea.Msg { return (models.ViewMsg(1)) })
 			} else if m.mainCursor == sidebar {
 				_, cmd = m.sidebarViews[m.sidebarCursor].Update(msg)
 				cmds = tea.Batch(cmds, cmd)
 				if cmd != nil {
-					msg, ok := cmd().(partials.FilterMsg)
+					msg, ok := cmd().(models.FilterMsg)
 					if ok {
 						_, cmd = m.listModel.Update(msg)
 						cmds = tea.Batch(cmds, cmd)
@@ -189,8 +190,8 @@ func (m *HomeModel) Update(msg tea.Msg) (*HomeModel, tea.Cmd) {
 			cmds = tea.Batch(cmds, cmd)
 			sort, ok := m.sidebarViews[m.sidebarCursor].(*components.ArrowModel)
 			if ok {
-				DebugLog("Sending SortMsg: ", partials.SortMsg(sort.OptionsCursor))
-				_, cmd = m.listModel.Update(partials.SortMsg(sort.OptionsCursor))
+				DebugLog("Sending SortMsg: ", models.SortMsg(sort.OptionsCursor))
+				_, cmd = m.listModel.Update(models.SortMsg(sort.OptionsCursor))
 				cmds = tea.Batch(cmds, cmd)
 			}
 		}

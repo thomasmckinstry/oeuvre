@@ -1,15 +1,17 @@
 package partials
 
 import (
+	"encoding/json"
+	"strconv"
+	"strings"
+
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"encoding/json"
 	"github.com/thomasmckinstry/ouevre/Views/Components"
 	database "github.com/thomasmckinstry/ouevre/db"
+	"github.com/thomasmckinstry/ouevre/models"
 	. "github.com/thomasmckinstry/ouevre/utils"
-	"strconv"
-	"strings"
 )
 
 type WorkFormMap struct {
@@ -78,17 +80,8 @@ func InitialWorkFormModel(width int, height int) *WorkFormModel {
 	status := components.InitialArrow(statuses, "Status", width, 3)
 
 	var tagSuggestions []string
-	db := database.GetDB()
-	rows, err := db.Query(`SELECT * FROM tags_table`)
-	CheckError("Failed to query tags from database: ", err)
-	for rows.Next() {
-		var tag string
-		err = rows.Scan(&tag)
-		CheckError("Failed to scan tags: ", err)
-		tagSuggestions = append(tagSuggestions, tag)
-	}
-	err = rows.Close()
-	CheckError("Failed to close tags query: ", err)
+	client := database.GetClient()
+	tagSuggestions = client.GetTags()
 
 	tags := components.InitialInput(20, "{ tags }", "Tags", width-1, false, tagSuggestions)
 	forms := []tea.Model{&title, &year, &tags, &medium, &status}
@@ -114,7 +107,7 @@ func (m *WorkFormModel) Update(msg tea.Msg) (*WorkFormModel, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.height = msg.Height
-	case WorkDetails:
+	case models.WorkDetails:
 		DebugLog("WorkPage got work: ", msg)
 		details := []string(msg)
 		for i, form := range m.forms {
@@ -193,7 +186,7 @@ func (m *WorkFormModel) Update(msg tea.Msg) (*WorkFormModel, tea.Cmd) {
 				}
 				DebugLog("workForm add valid? ", valid)
 				if valid {
-					cmds = tea.Batch(cmds, func() tea.Msg { return NewWorkMsg(contents) })
+					cmds = tea.Batch(cmds, func() tea.Msg { return models.NewWorkMsg(contents) })
 				}
 				break
 			}
@@ -202,11 +195,11 @@ func (m *WorkFormModel) Update(msg tea.Msg) (*WorkFormModel, tea.Cmd) {
 			m.focused = true
 		case key.Matches(msg, DefaultWorkFormKeyMap.Unfocus):
 			if !m.focused || m.cursor == EnterForm {
-				cmds = tea.Batch(cmds, func() tea.Msg { return (ViewMsg(0)) })
+				cmds = tea.Batch(cmds, func() tea.Msg { return (models.ViewMsg(0)) })
 			} else if m.cursor < len(m.forms) {
 				_, cmd = m.forms[m.cursor].Update(msg)
 				cmds = tea.Batch(cmds, cmd)
-				msg, ok := cmd().(NavMsg)
+				msg, ok := cmd().(models.NavMsg)
 				if ok && bool(msg) {
 					m.focused = false
 				}
@@ -217,7 +210,7 @@ func (m *WorkFormModel) Update(msg tea.Msg) (*WorkFormModel, tea.Cmd) {
 			}
 			_, cmd = m.forms[m.cursor].Update(msg)
 			cmds = tea.Batch(cmds, cmd)
-			msg, ok := cmd().(NavMsg)
+			msg, ok := cmd().(models.NavMsg)
 			if m.cursor < len(m.forms)-1 && ok && bool(msg) {
 				m.cursor++
 				_, cmd = m.forms[m.cursor].Update(msg)
@@ -234,7 +227,7 @@ func (m *WorkFormModel) Update(msg tea.Msg) (*WorkFormModel, tea.Cmd) {
 			}
 			_, cmd = m.forms[m.cursor].Update(msg)
 			cmds = tea.Batch(cmds, cmd)
-			msg, ok := cmd().(NavMsg)
+			msg, ok := cmd().(models.NavMsg)
 			if m.cursor > 0 && ok && bool(msg) {
 				m.cursor--
 				_, cmd = m.forms[m.cursor].Update(msg)

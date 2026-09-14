@@ -4,6 +4,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
+	"github.com/thomasmckinstry/ouevre/models"
 	. "github.com/thomasmckinstry/ouevre/utils"
 )
 
@@ -16,7 +17,7 @@ type ConfirmModel struct {
 	cursor       int
 	width        int
 	height       int
-	confirmation ConfirmationMsg
+	confirmation models.ConfirmationMsg
 }
 
 type confirmKeyMap struct {
@@ -50,7 +51,7 @@ func (m *ConfirmModel) Update(msg tea.Msg) (*ConfirmModel, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width = msg.Width
 		m.height = msg.Height
-	case ConfirmationMsg:
+	case models.ConfirmationMsg:
 		m.confirmation = msg
 	case tea.KeyMsg:
 		switch {
@@ -59,9 +60,9 @@ func (m *ConfirmModel) Update(msg tea.Msg) (*ConfirmModel, tea.Cmd) {
 			if m.cursor == confirm {
 				cmd = m.confirmation.Function()
 				cmds = tea.Batch(cmds, cmd)
-				cmds = tea.Batch(cmds, func() tea.Msg { return ViewMsg(HomePage) })
+				cmds = tea.Batch(cmds, func() tea.Msg { return models.ViewMsg(HomePage) })
 			} else {
-				cmd = func() tea.Msg { return ViewMsg(HomePage) }
+				cmd = func() tea.Msg { return models.ViewMsg(HomePage) }
 			}
 		case key.Matches(msg, defaultConfirmMap.Left):
 			m.cursor = cancel

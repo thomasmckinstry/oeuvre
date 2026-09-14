@@ -5,8 +5,8 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/thomasmckinstry/ouevre/utils"
-	. "github.com/thomasmckinstry/ouevre/utils"
+	"github.com/thomasmckinstry/ouevre/models"
+	. "github.com/thomasmckinstry/ouevre/utils" // Used for Focused / Unfocused values
 )
 
 type tagKeyMap struct {
@@ -57,8 +57,6 @@ type TagInputModel struct {
 	tagStart   int
 	tagEnd     int
 	width      int
-
-	errorMsg string
 }
 
 func (m *TagInputModel) SetTags(tags []string) {
@@ -111,7 +109,6 @@ func (m *TagInputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	switch msg := msg.(type) {
 	case tea.KeyPressMsg:
-		m.errorMsg += msg.String()
 		switch {
 		case key.Matches(msg, defaultTagMap.Unfocus): // Unfocus the component
 			if m.textInput.Focused() {
@@ -119,7 +116,7 @@ func (m *TagInputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			} else if m.selected {
 				m.selected = false
 			}
-			cmd = func() tea.Msg { return NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 			cmds = tea.Batch(cmds, cmd)
 		case key.Matches(msg, defaultTagMap.Confirm): // Add a tag from the current text input and empty the text input OR focus the component
 			if !m.selected {
@@ -133,7 +130,7 @@ func (m *TagInputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 				m.textInput.Reset()
 			}
-			cmd = func() tea.Msg { return NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 			cmds = tea.Batch(cmds, cmd)
 		case key.Matches(msg, defaultTagMap.Down): // Nav between tags
 			if m.tagsCursor < len(m.Tags)-1 && !m.textInput.Focused() && m.selected {
@@ -146,7 +143,7 @@ func (m *TagInputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.textInput, cmd = m.textInput.Update(msg) // Default to typing in the text input
 				cmds = tea.Batch(cmds, cmd)
 			}
-			cmd = func() tea.Msg { return NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 			cmds = tea.Batch(cmds, cmd)
 		case key.Matches(msg, defaultTagMap.Up): // Nav between tags
 			if m.tagsCursor > 0 && !m.textInput.Focused() && m.selected {
@@ -159,7 +156,7 @@ func (m *TagInputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.textInput, cmd = m.textInput.Update(msg) // Default to typing in the text input
 				cmds = tea.Batch(cmds, cmd)
 			}
-			cmd = func() tea.Msg { return NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 			cmds = tea.Batch(cmds, cmd)
 		case key.Matches(msg, defaultTagMap.Delete):
 			if len(m.Tags) > 0 && !m.textInput.Focused() {
@@ -176,7 +173,7 @@ func (m *TagInputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		default:
 			m.textInput, cmd = m.textInput.Update(msg) // Default to typing in the text input
-			cmd = func() tea.Msg { return NavMsg(!m.selected) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.selected) }
 			cmds = tea.Batch(cmds, cmd)
 		}
 	}
@@ -208,7 +205,7 @@ func (m *TagInputModel) View() tea.View {
 		tagStr = lipgloss.PlaceHorizontal(m.width+2, lipgloss.Left, TruncateString(" - "+tag, m.width+2))
 		isFocused = index+m.tagStart == m.tagsCursor && !m.textInput.Focused() && m.selected
 		if isFocused && m.selected {
-			tagStr = lipgloss.NewStyle().Foreground(utils.Focused).Render(tagStr)
+			tagStr = lipgloss.NewStyle().Foreground(Focused).Render(tagStr)
 		}
 
 		if index == 0 {

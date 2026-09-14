@@ -15,8 +15,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"github.com/thomasmckinstry/ouevre/Views"
 	database "github.com/thomasmckinstry/ouevre/db"
+	"github.com/thomasmckinstry/ouevre/models"
 	"github.com/thomasmckinstry/ouevre/utils"
-	. "github.com/thomasmckinstry/ouevre/utils"
 	"golang.org/x/term"
 )
 
@@ -63,18 +63,18 @@ func (m *model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds tea.Cmd
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
-	case ConfirmationMsg:
-		DebugLog("Got confirm msg: ", msg)
-		m.cursor = ConfirmPage
+	case models.ConfirmationMsg:
+		utils.DebugLog("Got confirm msg: ", msg)
+		m.cursor = utils.ConfirmPage
 		_, cmd = m.confirmModel.Update(msg)
-	case DeleteWorkMsg:
+	case models.DeleteWorkMsg:
 		_, cmd = m.homeModel.Update(msg)
-	case NewWorkMsg:
+	case models.NewWorkMsg:
 		_, cmd = m.homeModel.Update(msg)
-	case WorkDetails:
+	case models.WorkDetails:
 		_, cmd = m.workPageModel.Update(msg)
-	case ViewMsg:
-		DebugLog("Main got ViewMsg: ", msg)
+	case models.ViewMsg:
+		utils.DebugLog("Main got ViewMsg: ", msg)
 		m.addModel, _ = m.addModel.Update(msg)
 		m.cursor = int(msg)
 	case tea.WindowSizeMsg:
@@ -130,17 +130,22 @@ func (m *model) View() tea.View {
 func main() {
 	var err error
 	width, height, err = term.GetSize(1)
-	CheckError("Failed to get terminal size: ", err)
+	utils.CheckError("Failed to get terminal size: ", err)
 
 	utils.DirectoryPath = "/home/" + os.Getenv("USER") + "/ouevre/"
 
+	// Sets up logging, and uses the example config instead of the real one.
+	// This will allow us to use a database in the dev repo for testing purposes.
 	if len(os.Getenv("DEBUG")) > 0 {
+		utils.ReadConfig("example_config.yaml")
 		f, err := tea.LogToFile(utils.DirectoryPath+"debug.log", "debug")
-		CheckError("Failed to set up debug logging: ", err)
+		utils.CheckError("Failed to set up debug logging: ", err)
 		defer func() {
 			err = f.Close()
-			CheckError("Failed to close debug.log: ", err)
+			utils.CheckError("Failed to close debug.log: ", err)
 		}()
+	} else {
+		utils.ReadConfig(utils.DirectoryPath + "config.yaml")
 	}
 
 	if len(os.Getenv("PPROF")) > 0 {
@@ -149,15 +154,12 @@ func main() {
 		}()
 	}
 
-	ReadConfig(utils.DirectoryPath + "config.yaml")
-	//ReadConfig("config.yaml")
+	client := database.GetClient()
+	client.SetStatuses(utils.Config.StatusOptions)
+	client.SetMediums(utils.Config.MediaOptions)
 
-	database.SetStatuses(Config.StatusOptions)
-	database.SetMediums(Config.MediaOptions)
-
-	db := database.GetDB()
-	SetupMediums(db)
-	SetupStatuses(db)
+	utils.SetupMediums(client.GetMediums())
+	utils.SetupStatuses(client.GetStatuses())
 
 	mainModel := initialModel()
 	program := tea.NewProgram(&mainModel)

@@ -1,17 +1,17 @@
 package views
 
 import (
+	"strconv"
+	"time"
+
 	key "charm.land/bubbles/v2/key"
 	textarea "charm.land/bubbles/v2/textarea"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"database/sql"
 	"github.com/thomasmckinstry/ouevre/Views/Partials"
 	database "github.com/thomasmckinstry/ouevre/db"
-	. "github.com/thomasmckinstry/ouevre/utils"
-	"log"
-	"strconv"
-	"time"
+	"github.com/thomasmckinstry/ouevre/models"
+	. "github.com/thomasmckinstry/ouevre/utils" // Used for Focused/Unfocused values
 )
 
 var (
@@ -53,22 +53,23 @@ type entry struct {
 }
 
 type WorkPageModel struct {
-	work           *partials.WorkFormModel
-	currWorkId     int
-	textArea       textarea.Model
-	notes, reviews []entry
-	writingMode    string
-	focused        bool
-	writing        bool
-	width, height  int
-	tabCursor      int
-	mainCursor     int
-	notesCursor    int
-	reviewsCursor  int
-	entryCursor    int
-	rightCursor    int
-	writingCursor  int
-	displayCursor  int
+	work          *partials.WorkFormModel
+	currWorkId    int
+	textArea      textarea.Model
+	notes         []models.Note
+	reviews       []models.Review
+	writingMode   string
+	focused       bool
+	writing       bool
+	width, height int
+	tabCursor     int
+	mainCursor    int
+	notesCursor   int
+	reviewsCursor int
+	entryCursor   int
+	rightCursor   int
+	writingCursor int
+	displayCursor int
 }
 
 type workKeyMap struct {
@@ -174,42 +175,19 @@ func (m *WorkPageModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		m.height = msg.Height
 		m.textArea.SetWidth(msg.Width - 1)
 		m.textArea.SetHeight(msg.Height - 5)
-	case WorkDetails:
-		m.notes = []entry{}
-		m.reviews = []entry{}
+	case models.WorkDetails:
+		m.notes = []models.Note{}
+		m.reviews = []models.Review{}
 		_, cmd = m.work.Update(msg)
 		DebugLog("WorkDetails: ", msg)
-		db := database.GetDB()
+		client := database.GetClient()
+
 		id, err := strconv.Atoi(msg[len(msg)-1])
+		CheckError("Failed to convert work_id:", err)
+		m.reviews = client.GetReviews(id)
+		m.notes = client.GetNotes(id)
 		m.currWorkId = id
-		row, err := db.Query(`SELECT date_added, review_text, review_id FROM reviews WHERE work_id = ?;`, id)
-		for row.Next() {
-			var (
-				content, date string
-				id            int
-			)
-			err = row.Scan(&date, &content, &id)
-			if err != nil {
-				log.Fatal("Failed to scan works row: ", err)
-			}
-			m.reviews = append(m.reviews, entry{content: content, date: date, id: id})
-		}
-		row, err = db.Query(`SELECT date_added, note_text, note_id FROM notes WHERE work_id = ?;`, id)
-		DebugLog("Querying notes", id)
-		for row.Next() {
-			var (
-				content, date string
-				id            int
-			)
-			err = row.Scan(&date, &content, &id)
-			if err != nil {
-				log.Fatal("Failed to scan works row: ", err)
-			}
-			m.notes = append(m.notes, entry{content: content, date: date, id: id})
-			DebugLog("Read note: ", entry{content: content, date: date, id: id})
-		}
-		err = row.Close()
-		CheckError("Failed to close works query: ", err)
+
 	case tea.KeyMsg:
 		switch {
 		case key.Matches(msg, defaultWorkMap.Confirm):
@@ -224,105 +202,71 @@ func (m *WorkPageModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				return m, cmd
 			} else if m.writing && m.writingCursor == 1 {
 				content := m.textArea.Value()
-				db := database.GetDB()
+				client := database.GetClient()
 				m.writing = false
-				var (
-					query *sql.Stmt
-					err   error
-				)
 				date := time.Now().Format(time.DateOnly)
 				if m.writingMode == "ADD" {
 					if m.tabCursor == 0 {
-						query, err = db.Prepare(`INSERT INTO notes (date_added, note_text, work_id) VALUES (?, ?, ?)`)
-						m.notes = append(m.notes, entry{content: content, date: date})
+						client.AddNote(content, m.currWorkId)
+						m.notes = append(m.notes, models.Note{Content: content, Date: date})
 					} else {
-						query, err = db.Prepare(`INSERT INTO reviews (date_added, review_text, work_id) VALUES  (?, ?, ?)`)
-						m.reviews = append(m.reviews, entry{content: content, date: date})
+						client.AddReview(content, m.currWorkId)
+						m.reviews = append(m.reviews, models.Review{Content: content, Date: date})
 					}
 				} else {
 					if m.tabCursor == 0 {
-						query, err = db.Prepare(`REPLACE INTO notes (date_added, note_text, work_id, note_id) VALUES (?, ?, ?, ?)`)
-						m.notes[m.notesCursor] = entry{content: content, date: date, id: m.notes[m.notesCursor].id}
+						client.EditNote(content, m.currWorkId, m.notesCursor)
+						m.notes[m.notesCursor] = models.Note{Content: content, Date: date, Id: m.notes[m.notesCursor].Id}
 					} else {
-						query, err = db.Prepare(`REPLACE INTO reviews (date_added, review_text, work_id, review_id) VALUES (?, ?, ?, ?)`)
-						m.reviews[m.reviewsCursor] = entry{content: content, date: date, id: m.reviews[m.reviewsCursor].id}
+						client.EditReview(content, m.currWorkId, m.reviewsCursor)
+						m.reviews[m.reviewsCursor] = models.Review{Content: content, Date: date, Id: m.reviews[m.reviewsCursor].Id}
 					}
 
 				}
-				CheckError("Failed to prepare statement to insert to DB: ", err)
-				if m.writingMode == "ADD" {
-					DebugLog("Writing to entry to db for work: ", content)
-					_, err = query.Exec(date, content, m.currWorkId)
-					CheckError("Failed to insert new entry to db: ", err)
-				} else {
-					switch m.tabCursor {
-					case note:
-						query.Exec(date, content, m.currWorkId, m.notes[m.notesCursor].id)
-					case review:
-						query.Exec(date, content, m.currWorkId, m.reviews[m.reviewsCursor].id)
-					}
-				}
-				query.Close()
 				m.textArea.Reset()
 				m.writingCursor = 0
 			} else if m.rightCursor == display && m.mainCursor != work && m.entryCursor == 1 {
-				db := database.GetDB()
+				client := database.GetClient()
 				var (
-					query     *sql.Stmt
 					index, id int
-					err       error
 				)
 				switch m.tabCursor {
 				case note:
-					query, err = db.Prepare("DELETE FROM notes WHERE note_id = ?")
+					client.DeleteNote(m.notesCursor)
 					index = m.notesCursor
-					id = m.notes[m.notesCursor].id
+					id = m.notes[m.notesCursor].Id
 					DebugLog("Deleting note: ", id)
 					m.notes = append(m.notes[:index], m.notes[index+1:]...)
 					if m.notesCursor > 0 {
 						m.notesCursor--
 					}
 				case review:
-					query, err = db.Prepare("DELETE FROM reviews WHERE review_id = ?")
+					client.DeleteReview(m.reviewsCursor)
 					index = m.reviewsCursor
-					id = m.reviews[m.reviewsCursor].id
+					id = m.reviews[m.reviewsCursor].Id
 					m.reviews = append(m.reviews[:index], m.reviews[index+1:]...)
 					if m.reviewsCursor > 0 {
 						m.reviewsCursor--
 					}
 				}
-				CheckError("Failed to prep delete entry query: ", err)
-				_, err = query.Exec(id)
-				CheckError("Failed to delete entry: ", err)
 			} else if m.rightCursor == display && m.mainCursor != work && m.entryCursor == 0 {
 				m.writing = true
 				m.writingMode = "EDIT"
 				if m.tabCursor == 0 {
-					m.textArea.SetValue(m.notes[m.entryCursor].content)
+					m.textArea.SetValue(m.notes[m.entryCursor].Content)
 				} else {
-					m.textArea.SetValue(m.reviews[m.entryCursor].content)
+					m.textArea.SetValue(m.reviews[m.entryCursor].Content)
 				}
 			} else if m.rightCursor != display && m.mainCursor == del {
 				cmd = func() tea.Msg {
-					return ConfirmationMsg{
+					return models.ConfirmationMsg{
 						Function: func() tea.Cmd {
 							var cmds tea.Cmd
 							DebugLog("Deleting work: ", m.currWorkId)
-							db := database.GetDB()
-							query, err := db.Prepare(`DELETE FROM works WHERE work_id = ?`)
-							CheckError("Failed to prepare delete work query: ", err)
-							_, err = query.Exec(m.currWorkId)
-							CheckError("Failed to delete work from db: ", err)
-							query, err = db.Prepare(`DELETE FROM notes WHERE work_id = ?`)
-							CheckError("Failed to prepare delete notes query: ", err)
-							_, err = query.Exec(m.currWorkId)
-							CheckError("Failed to delete notes from db: ", err)
-							query, err = db.Prepare(`DELETE FROM reviews WHERE work_id = ?`)
-							CheckError("Failed to prepare delete reviews query: ", err)
-							_, err = query.Exec(m.currWorkId)
-							CheckError("Failed to delete reviews from db: ", err)
+							client := database.GetClient()
+							client.DeleteWork(m.currWorkId)
 							m.resetCursors()
-							cmds = tea.Batch(cmds, func() tea.Msg { return DeleteWorkMsg(m.currWorkId) })
+							cmds = tea.Batch(cmds, func() tea.Msg { return models.DeleteWorkMsg(m.currWorkId) })
 							return cmds
 						},
 						Msg: lipgloss.Sprintf("Delete work %d?", m.currWorkId),
@@ -333,41 +277,21 @@ func (m *WorkPageModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				var ok bool
 				var workMsg []string
 				if cmd != nil {
-					workMsg, ok = cmd().(NewWorkMsg)
+					workMsg, ok = cmd().(models.NewWorkMsg)
 				}
 				if ok {
 					cmd = nil
 					DebugLog("addPage got NewWorkMsg: ", msg)
 					// ADDING TO DATABASE
-					db := database.GetDB()
-					date := time.Now().Format(time.UnixDate)
+					client := database.GetClient()
 
-					query, err := db.Prepare(`
-					INSERT OR REPLACE INTO works (date_added, title, media_type, work_status, tags, year_released, work_id)
-					VALUES (?, ?, ?, ?, ?, ?, ?)
-				`)
-					CheckError("Failed to prepare insert statement: ", err)
 					statusInt, err := strconv.Atoi(workMsg[StatusForm])
 					CheckError("Failed to convert string to int: ", err)
-					_, err = query.Exec(date, workMsg[TitleForm], workMsg[MediumForm], statusInt, workMsg[TagsForm], workMsg[YearForm], m.currWorkId)
-					CheckError("Failed to insert to works table: ", err)
-					err = query.Close()
+					client.UpdateWork(workMsg[TitleForm], workMsg[MediumForm], workMsg[TagsForm], workMsg[YearForm], statusInt, m.currWorkId)
 
-					query, err = db.Prepare(`
-				 INSERT OR REPLACE INTO tags_table (tag_name)
-				 VALUES (?)
-				`)
-					CheckError("Failed to prepare insert statement: ", err)
-					for _, tag := range workMsg[TagsForm] {
-						_, err = query.Exec(tag)
-					}
-					err = query.Close()
-
-					CheckError("Failed to close insert to works table: ", err)
-
-					cmd = func() tea.Msg { return DeleteWorkMsg(m.currWorkId) }
+					cmd = func() tea.Msg { return models.DeleteWorkMsg(m.currWorkId) }
 					cmds = tea.Batch(cmds, cmd)
-					cmd = func() tea.Msg { return NewWorkMsg(append(workMsg, strconv.Itoa(m.currWorkId))) }
+					cmd = func() tea.Msg { return models.NewWorkMsg(append(workMsg, strconv.Itoa(m.currWorkId))) }
 					DebugLog("Created DeleteWorkMsg: ", m.currWorkId)
 				}
 			}
@@ -376,7 +300,7 @@ func (m *WorkPageModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			if m.mainCursor == work {
 				_, cmd = m.work.Update(msg)
 				if cmd != nil {
-					_, ok := cmd().(ViewMsg)
+					_, ok := cmd().(models.ViewMsg)
 					if ok && m.focused {
 						cmd = nil
 						m.focused = false
@@ -394,7 +318,7 @@ func (m *WorkPageModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 			} else {
 				m.resetCursors()
-				cmd = func() tea.Msg { return ViewMsg(0) }
+				cmd = func() tea.Msg { return models.ViewMsg(0) }
 			}
 		case key.Matches(msg, defaultWorkMap.TopLevelRight):
 			if m.mainCursor < mainCursorCount-1 && !m.focused {
@@ -555,11 +479,13 @@ func (m *WorkPageModel) View() tea.View {
 	var currEntry entry
 	var hasEntry bool
 	if m.tabCursor == 0 && len(m.notes) > 0 {
-		currEntry = m.notes[m.notesCursor]
+		note := m.notes[m.notesCursor]
+		currEntry = entry{content: note.Content, date: note.Date, id: note.Id}
 		hasEntry = true
 		position = lipgloss.PlaceVertical(m.height-11, lipgloss.Bottom, strconv.Itoa(m.notesCursor+1)+"/"+strconv.Itoa(len(m.notes)))
 	} else if m.tabCursor == 1 && len(m.reviews) > 0 {
-		currEntry = m.reviews[m.reviewsCursor]
+		review := m.reviews[m.reviewsCursor]
+		currEntry = entry{content: review.Content, date: review.Date, id: review.Id}
 		hasEntry = true
 		position = lipgloss.PlaceVertical(m.height-11, lipgloss.Bottom, strconv.Itoa(m.reviewsCursor+1)+"/"+strconv.Itoa(len(m.reviews)))
 	}

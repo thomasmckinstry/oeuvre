@@ -5,7 +5,7 @@ import (
 	"charm.land/bubbles/v2/textinput"
 	"charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/thomasmckinstry/ouevre/utils"
+	"github.com/thomasmckinstry/ouevre/models"
 )
 
 type textKeyMap struct {
@@ -77,7 +77,7 @@ func (m *TextInputModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	}
 	m.Textinput, cmd = m.Textinput.Update(msg)
 	cmds = tea.Batch(cmds, cmd)
-	cmd = func() tea.Msg { return utils.NavMsg(!m.Textinput.Focused()) }
+	cmd = func() tea.Msg { return models.NavMsg(!m.Textinput.Focused()) }
 	cmds = tea.Batch(cmds, cmd)
 	return m, cmds
 }

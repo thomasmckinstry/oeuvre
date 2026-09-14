@@ -1,0 +1,13 @@
+Theme:
+    Focus: "#D17600"
+    Unfocus: "#6E3F00"
+
+Database: "example.db"
+
+MediaOptions:
+    - "Movie"
+    - "Book"
+
+StatusOptions:
+    - "Pending"
+    - "Completed"

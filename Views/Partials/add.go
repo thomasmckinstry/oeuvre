@@ -4,7 +4,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	"github.com/thomasmckinstry/ouevre/utils"
+	"github.com/thomasmckinstry/ouevre/models"
 )
 
 type AddModel struct {
@@ -46,7 +46,7 @@ func (m *AddModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			m.selected = !m.selected
 		}
 	}
-	cmd = func() tea.Msg { return utils.NavMsg(true) }
+	cmd = func() tea.Msg { return models.NavMsg(true) }
 	return m, cmd
 }
 

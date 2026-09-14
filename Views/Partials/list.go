@@ -2,17 +2,18 @@ package partials
 
 import (
 	"database/sql"
-	"encoding/json"
+
+	"slices"
+	"sort"
+	"strings"
 
 	"charm.land/bubbles/v2/key"
 	"charm.land/bubbles/v2/table"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	database "github.com/thomasmckinstry/ouevre/db"
+	"github.com/thomasmckinstry/ouevre/models"
 	. "github.com/thomasmckinstry/ouevre/utils"
-	"slices"
-	"sort"
-	"strings"
 )
 
 var db *sql.DB
@@ -38,34 +39,14 @@ type ListModel struct {
 }
 
 func (m *ListModel) refreshList() {
-	db = database.GetDB()
+	var works []models.Work
+	client := database.GetClient()
 
-	row, err := db.Query(`SELECT title, media_type, work_status, tags, year_released, work_id FROM works;`)
-	defer func() {
-		err = row.Close()
-		CheckError("Failed to close works query: ", err)
-	}()
+	works = client.GetWorks()
 
 	var rows []table.Row
-	for row.Next() {
-		var (
-			intStatus int
-			title     string
-			medium    string
-			tags      string
-			year      string
-			id        string
-		)
-		err = row.Scan(&title, &medium, &intStatus, &tags, &year, &id)
-		CheckError("Failed to scan works row: ", err)
-		var mediumsArr []int
-		var tagsArr []string
-		err := json.Unmarshal([]byte(medium), &mediumsArr)
-		CheckError("Failed to Unmarshal medium: ", err)
-		err = json.Unmarshal([]byte(tags), &tagsArr)
-		CheckError("Failed to Unmarshal tags: ", err)
-		mediumsStr := ConvertMedium(mediumsArr)
-		rows = append(rows, table.Row{title, GetTagsString(tagsArr), mediumsStr, Status_itos(intStatus), year, id})
+	for _, row := range works {
+		rows = append(rows, table.Row{row.Title, row.Tags, row.Medium, Status_itos(row.IntStatus), row.Year, row.Id})
 	}
 
 	m.table.SetRows(rows)
@@ -118,7 +99,7 @@ func (m ListModel) Init() tea.Cmd {
 func (m *ListModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmd tea.Cmd
 	switch msg := msg.(type) {
-	case DeleteWorkMsg, NewWorkMsg:
+	case models.DeleteWorkMsg, models.NewWorkMsg:
 		m.refreshList()
 	case tea.WindowSizeMsg:
 		width := msg.Width - 21
@@ -148,10 +129,10 @@ func (m *ListModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				m.table.Focus()
 			}
 		case key.Matches(msg, defaultListMap.Confirm):
-			currWork := WorkDetails(m.table.SelectedRow())
+			currWork := models.WorkDetails(m.table.SelectedRow())
 			if len(currWork) > 0 {
-				cmd = func() tea.Msg { return ViewMsg(2) }
-				cmd = tea.Batch(cmd, func() tea.Msg { return WorkDetails(m.table.SelectedRow()) })
+				cmd = func() tea.Msg { return models.ViewMsg(2) }
+				cmd = tea.Batch(cmd, func() tea.Msg { return models.WorkDetails(m.table.SelectedRow()) })
 			}
 		default:
 			m.table, cmd = m.table.Update(msg)

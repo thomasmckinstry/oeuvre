@@ -9,8 +9,8 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/thomasmckinstry/ouevre/Views/Components"
 	database "github.com/thomasmckinstry/ouevre/db"
+	"github.com/thomasmckinstry/ouevre/models"
 	"github.com/thomasmckinstry/ouevre/utils"
-	. "github.com/thomasmckinstry/ouevre/utils"
 )
 
 type Form interface {
@@ -85,32 +85,11 @@ type FilterModel struct {
 
 func InitialFilter(height int) FilterModel {
 	width := 14
-	tagSuggestions := []string{}
 
-	db := database.GetDB()
-	rows, err := db.Query(`SELECT * FROM tags_table`)
-	CheckError("Failed to query tags from db: ", err)
-	for rows.Next() {
-		var tag string
-		err = rows.Scan(&tag)
-		CheckError("Failed to scan tags: ", err)
-		tagSuggestions = append(tagSuggestions, tag)
-	}
-	err = rows.Close()
-	CheckError("Failed to close tags query: ", err)
+	client := database.GetClient()
+	tagSuggestions := client.GetTags()
 
-	titleSuggestions := []string{}
-
-	rows, err = db.Query(`SELECT title FROM works`)
-	CheckError("Failed to query tags from database: ", err)
-	for rows.Next() {
-		var tag string
-		err = rows.Scan(&tag)
-		CheckError("Failed to scan titles: ", err)
-		titleSuggestions = append(titleSuggestions, tag)
-	}
-	err = rows.Close()
-	CheckError("Failed to close title query: ", err)
+	titleSuggestions := client.GetTitles()
 
 	titleInput := components.InitialTextInput(width, "Title", "{ title }", titleSuggestions)
 	tagsInput := components.InitialInput(5, "{ tag }", "Tag", width-1, false, tagSuggestions)
@@ -178,7 +157,7 @@ func (m *FilterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				break
 			}
 			_, cmd = m.forms[m.cursor].Update(msg)
-			msg, ok := cmd().(NavMsg)
+			msg, ok := cmd().(models.NavMsg)
 			if m.cursor < len(m.forms)-1 && ok && bool(msg) {
 				m.cursor++
 				_, cmd = m.forms[m.cursor].Update(msg)
@@ -192,13 +171,13 @@ func (m *FilterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				break
 			}
 			_, cmd = m.forms[m.cursor].Update(msg)
-			msg, ok := cmd().(NavMsg)
+			msg, ok := cmd().(models.NavMsg)
 			if m.cursor > 0 && ok && bool(msg) {
 				m.cursor--
 				_, cmd = m.forms[m.cursor].Update(msg)
 			}
 		case key.Matches(msg, filterDefaultMap.Nav):
-			cmd = func() tea.Msg { return NavMsg(!m.focused) }
+			cmd = func() tea.Msg { return models.NavMsg(!m.focused) }
 			cmds = tea.Batch(cmds, cmd)
 			fallthrough
 		default:
@@ -224,10 +203,10 @@ func (m *FilterModel) View() tea.View {
 			c.X += 1
 		}
 		isFocused := m.cursor == i
-		s = lipgloss.JoinVertical(lipgloss.Left, s, RenderFocused(textinputStyle, formView.Content, isFocused))
+		s = lipgloss.JoinVertical(lipgloss.Left, s, utils.RenderFocused(textinputStyle, formView.Content, isFocused))
 	}
 	isFocused := m.cursor == enter
-	enter := RenderFocused(enterStyle, lipgloss.PlaceHorizontal(15, lipgloss.Center, "ENTER"), isFocused)
+	enter := utils.RenderFocused(enterStyle, lipgloss.PlaceHorizontal(15, lipgloss.Center, "ENTER"), isFocused)
 	s = lipgloss.JoinVertical(lipgloss.Left, s, enter)
 
 	v := tea.NewView(filterStyle.Render(s))

@@ -4,7 +4,7 @@ import (
 	"charm.land/bubbles/v2/key"
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
-	. "github.com/thomasmckinstry/ouevre/utils"
+	"github.com/thomasmckinstry/ouevre/models"
 )
 
 type arrowInputKeyMap struct {
@@ -66,7 +66,7 @@ func (m *ArrowModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			}
 		}
 	}
-	cmd = func() tea.Msg { return NavMsg(true) }
+	cmd = func() tea.Msg { return models.NavMsg(true) }
 	cmds = tea.Batch(cmds, cmd)
 	return m, cmds
 }
